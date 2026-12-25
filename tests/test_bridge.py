@@ -50,7 +50,7 @@ class Handler:
         self.events.append(msg)
 
 
-async def test_client_auth_routing_and_reconnect():
+async def test_client_auth_routing_and_reconnect(fast_sleep):
     received = []
     conns = []
 

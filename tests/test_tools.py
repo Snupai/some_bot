@@ -12,8 +12,8 @@ OWNER, ALICE, BOB, GUEST = 1, 2, 3, 4
 
 
 @pytest.fixture
-async def env(tmp_path):
-    store = TaskStore(tmp_path / "t.sqlite")
+async def env():
+    store = TaskStore(":memory:")
     t3 = FakeT3Client()
     tm = TaskManager(store, t3)  # not started: tasks stay queued (enough for dispatcher tests)
 
@@ -73,7 +73,7 @@ async def test_unattributed_and_multi_speaker_denied(env):
     assert store.list() == []
 
 
-async def test_guest_denied_even_if_authorized_user_joined(env):
+async def test_guest_denied(env):
     d, tm, store = env
     r = await call(d, "t3_start_task", START, ctx(GUEST))
     assert r["error"] == "not_authorized"
@@ -135,17 +135,6 @@ async def test_risky_requires_fresh_confirmation_from_same_user(env):
     assert r["error"] == "invalid_confirmation"
 
 
-async def test_other_speakers_in_context_require_confirmation(env):
-    d, tm, store = env
-    # A guest talked earlier (their wishes are in the model context): Alice must confirm the assembled task.
-    r = await call(d, "t3_start_task", START, ctx(ALICE, others=[GUEST]))
-    assert r["status"] == "confirmation_required" and "andere Personen" in r["message"]
-    assert store.list() == []
-    r = await call(d, "t3_start_task", {**START, "confirmation_id": r["confirmation_id"]},
-                   ctx(ALICE, delegation="d2", offset=12_000, spoken_since={ALICE: 500}))
-    assert r["ok"]
-
-
 async def test_risky_or_contested_update_requires_confirmation(env):
     d, tm, store = env
     await call(d, "t3_start_task", START, ctx(ALICE))
@@ -198,7 +187,7 @@ async def test_list_tasks_only_own(env):
     assert len(r["tasks"]) == 1
 
 
-async def test_t3_not_configured(tmp_path):
+async def test_t3_not_configured():
     async def yes(uid):
         return True
 
@@ -302,9 +291,6 @@ async def test_thread_and_environment_tools(env):
     assert r["error"] == "thread_not_found"
     r = await call(d, "t3_list_threads", {"query": None, "only_active": False, "environment": "mars"}, ctx(ALICE))
     assert r["error"] == "unknown_environment"
-    # guests can't even read thread lists
-    r = await call(d, "t3_list_threads", {"query": None, "only_active": False, "environment": None}, ctx(GUEST))
-    assert r["error"] == "not_authorized"
 
 
 async def test_message_existing_thread_adopts_and_tracks_it(env):

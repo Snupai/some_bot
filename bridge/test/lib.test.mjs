@@ -17,7 +17,7 @@ test('playback frame decode', () => {
   const pb = decodePlayback(Buffer.concat([header, Buffer.from([9, 9])]));
   assert.equal(pb.guildId, '10');
   assert.deepEqual([...pb.pcm], [9, 9]);
-  assert.equal(decodePlayback(Buffer.from([0x01, 0, 0])), null);
+  assert.equal(decodePlayback(Buffer.concat([Buffer.from([0x01]), Buffer.alloc(10)])), null);
 });
 
 test('frame queue reassembles odd chunks into 20 ms frames', () => {
