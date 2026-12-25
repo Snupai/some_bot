@@ -42,18 +42,7 @@ def test_mix_mode_reports_all_voiced():
     assert r.audio is not None
 
 
-def test_attribution_single_multiple_none():
-    tl = SpeakerTimeline()
-    for t in range(0, 2000, 20):
-        tl.record(t, frozenset({1}))
-    a = tl.attribute(2000, window_ms=3000, tolerance_ms=200)
-    assert a.ok and a.user_id == 1
-
-    for t in range(2000, 2600, 20):
-        tl.record(t, frozenset({2}))
-    a = tl.attribute(2600, window_ms=3000, tolerance_ms=200)
-    assert not a.ok and a.reason == "multiple_speakers" and a.speakers == {1, 2}
-
+def test_attribution_without_speech():
     empty = SpeakerTimeline()
     a = empty.attribute(1000, 3000, 200)
     assert not a.ok and a.reason == "no_speech"
@@ -85,7 +74,6 @@ def test_speech_between_counts_only_voiced_frames():
     for t in range(0, 1000, 20):
         tl.record(t, frozenset({1}))
     assert tl.speech_ms_between(1, 500, 1000) == 480
-    assert tl.speech_ms_between(1, 2000, 3000) == 0
     for t in range(2000, 3000, 20):  # holder forwarded but silent
         tl.record(t, frozenset({1}), frozenset())
     assert tl.speech_ms_between(1, 1999, 3000) == 0

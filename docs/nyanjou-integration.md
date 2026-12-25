@@ -262,7 +262,7 @@ All variables, with defaults, are in [`.env.example`](../.env.example). The most
 
 ```bash
 uv sync                       # includes the dev group (pytest)
-uv run pytest                 # 112 tests, ~25 s
+uv run pytest                 # 108 tests, under 10 s
 (cd bridge && npm test)       # bridge unit tests
 ```
 

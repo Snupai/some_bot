@@ -8,6 +8,7 @@ import websockets
 
 from services.live_client import LiveCallbacks, LiveClient, LiveError, LiveSettings
 from services.tools import TOOL_DEFINITIONS
+from tests.fakes import eventually
 
 
 class FakeLive:
@@ -146,7 +147,7 @@ async def test_tool_exception_returns_error_output(fake):
     await client.close()
 
 
-async def test_reconnect_carries_history(fake):
+async def test_reconnect_carries_history(fake, fast_sleep):
     started = []
     client = LiveClient(settings(fake.url), LiveCallbacks(on_session_started=started.append))
     await client.start()
@@ -154,12 +155,8 @@ async def test_reconnect_carries_history(fake):
     await ws.send(json.dumps({"type": "session.input_transcript.delta", "event_id": "t", "delta": "Bau mir eine Webseite",
                               "start_ms": 0, "end_ms": 900}))
     await ws.send(json.dumps({"type": "session.output_transcript.delta", "event_id": "t2", "delta": "Was für eine?"}))
-    await asyncio.sleep(0.05)
-    await ws.close()  # server drops the connection
-    for _ in range(400):
-        if len(started) >= 2:
-            break
-        await asyncio.sleep(0.01)
+    await ws.close()  # server drops the connection; the client reads what was already sent first
+    await eventually(lambda: len(started) >= 2)
     assert started == ["sess_1", "sess_2"]
     history = fake.received[1][0]["session"]["input"]
     assert history[0]["role"] == "user" and history[0]["content"][0]["text"] == "Bau mir eine Webseite"
