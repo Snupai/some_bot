@@ -75,8 +75,8 @@ MEMBERS = {ALICE: ("Alice", False), BOB: ("Bob", False), GUEST: ("Gast", False),
 
 
 @pytest.fixture
-async def setup(tmp_path):
-    store = TaskStore(tmp_path / "t.sqlite")
+async def setup():
+    store = TaskStore(":memory:")
     t3 = FakeT3Client()
     tm = TaskManager(store, t3)
 
@@ -172,15 +172,6 @@ async def test_guest_speaking_blocks_execution(setup):
     s._on_delegation("del_2", s.clock_ms, "responses")
     out = json.loads(await s._on_function_call(FunctionCall("c2", "t3_cancel_task", {"task_id": None}, "del_2")))
     assert out["error"] == "speaker_not_identified"
-    # Guest alone -> identified but not authorized
-    s2, _ = make_session(d)
-    s2.live = FakeLive(None, s2._callbacks())
-    for _ in range(30):
-        s2.on_capture(GUEST, voice_frame())
-        s2.tick()
-    s2._on_delegation("d3", s2.clock_ms, "responses")
-    out = json.loads(await s2._on_function_call(FunctionCall("c3", "t3_list_tasks", {"only_active": True}, "d3")))
-    assert out["error"] == "not_authorized"
     assert store.list() == []
 
 

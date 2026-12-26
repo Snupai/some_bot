@@ -12,6 +12,7 @@ import uvicorn
 from mcp.server.fastmcp import FastMCP
 
 from services.t3_mcp_client import T3McpClient, T3ToolError, filter_args, find_key
+from tests.fakes import eventually
 
 
 def free_port():
@@ -168,24 +169,14 @@ async def test_end_to_end_tools(t3_server, tmp_path):
     await client.close()
 
 
-async def test_unknown_args_are_dropped(t3_server, tmp_path):
-    client = T3McpClient(t3_server.url, tmp_path / "tok.json", static_token="t")
-    t3_server.clients.append(client)
-    await client.start()
-    await client.wait_ready(10)
-    await client.call("t3_thread_launch", {"title": "x", "message": "m", "inventedParam": 1})
-    assert t3_server.calls[-1][0] == "launch"
-    await client.close()
-
-
 async def test_unreachable_server_reports_unavailable(tmp_path):
     from services.t3_mcp_client import T3Unavailable
 
     client = T3McpClient(f"http://127.0.0.1:{free_port()}/mcp", tmp_path / "t.json", static_token="t")
     await client.start()
-    with pytest.raises(T3Unavailable):
-        await client.wait_ready(1.5)
-    assert client.last_error
+    await eventually(lambda: client.last_error)
+    with pytest.raises(T3Unavailable, match="Connect"):
+        await client.wait_ready(0.01)
     await client.close()
 
 

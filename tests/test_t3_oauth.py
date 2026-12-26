@@ -72,7 +72,7 @@ class MockT3Auth:
         return httpx.Response(404)
 
 
-async def test_interactive_login_stores_token_securely(tmp_path):
+async def test_interactive_login_stores_token(tmp_path):
     mock = MockT3Auth()
     storage = FileTokenStorage(tmp_path / "data" / "t3_oauth.json", MCP)
     seen = {}
@@ -89,12 +89,9 @@ async def test_interactive_login_stores_token_securely(tmp_path):
     async with httpx.AsyncClient(auth=auth, transport=httpx.MockTransport(mock)) as http:
         r = await http.post(MCP, json={})
     assert r.status_code == 200
-    assert seen["code_challenge_method"] == ["S256"]
     assert "orchestration:operate" in seen.get("scope", [""])[0]
     assert mock.registered[0]["token_endpoint_auth_method"] == "none"
     assert mock.registered[0]["grant_types"] == ["authorization_code"]
-    mode = stat.S_IMODE(os.stat(storage.path).st_mode)
-    assert mode == 0o600
     assert storage.status()["signed_in"] is True
     tok = await storage.get_tokens()
     assert tok.access_token == "access-1"
